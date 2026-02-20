@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PawPulse — わんこはかぞく パートナーダッシュボード</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;600;700;800;900&display=swap');
+
+  :root {
+    --bg: #0f1117;
+    --card: #1a1d27;
+    --border: #2a2d3a;
+    --accent: #4ade80;
+    --accent-dim: rgba(74,222,128,0.15);
+    --gold: #f5d680;
+    --gold-dim: rgba(245,214,128,0.15);
+    --blue: #60a5fa;
+    --blue-dim: rgba(96,165,250,0.15);
+    --orange: #fb923c;
+    --orange-dim: rgba(251,146,60,0.15);
+    --pink: #f472b6;
+    --text: #e2e8f0;
+    --text-dim: #64748b;
+    --text-mid: #94a3b8;
+    --free-color: #94a3b8;
+    --std-color: #4ade80;
+    --pre-color: #f5d680;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans JP', -apple-system, sans-serif;
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+
+  .header {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .header-icon {
+    width: 40px; height: 40px; border-radius: 12px;
+    background: linear-gradient(135deg, #4ade80, #22d3ee);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .header-title { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
+  .header-sub { font-size: 11px; color: var(--text-dim); margin-top: -2px; }
+  .header-right { display: flex; align-items: center; gap: 8px; }
+  .badge-live {
+    background: var(--accent-dim); color: var(--accent);
+    font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 20px;
+  }
+  .header-park { font-size: 12px; color: var(--text-dim); }
+
+  .period-bar {
+    padding: 12px 24px;
+    display: flex; gap: 8px; align-items: center;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .period-label { font-size: 12px; color: var(--text-dim); margin-right: 8px; }
+  .period-btn {
+    background: none; border: none; color: var(--text-dim);
+    font-size: 12px; padding: 4px 12px; border-radius: 8px; cursor: pointer;
+    font-family: inherit;
+  }
+  .period-btn.active { background: rgba(255,255,255,0.08); color: var(--text); font-weight: 600; }
+  .period-updated { margin-left: auto; font-size: 12px; color: var(--text-dim); }
+
+  .container { padding: 24px; max-width: 960px; margin: 0 auto; }
+
+  /* KPI Cards */
+  .kpi-grid { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 24px; }
+  .kpi-card {
+    background: var(--card); border-radius: 16px; padding: 20px 22px;
+    border: 1px solid var(--border); flex: 1 1 180px; min-width: 160px;
+  }
+  .kpi-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .kpi-icon {
+    width: 32px; height: 32px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; font-size: 16px;
+  }
+  .kpi-label { font-size: 12px; color: var(--text-dim); }
+  .kpi-value { font-size: 28px; font-weight: 800; letter-spacing: -1px; }
+  .kpi-sub { font-size: 12px; color: var(--text-dim); margin-top: 4px; }
+
+  /* Two column layout */
+  .row { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; }
+  .card {
+    background: var(--card); border-radius: 16px; padding: 22px;
+    border: 1px solid var(--border);
+  }
+  .card-title { font-size: 14px; font-weight: 700; margin-bottom: 16px; }
+  .card-grow { flex: 2 1 400px; }
+  .card-side { flex: 1 1 260px; }
+  .card-half { flex: 1 1 300px; }
+
+  /* Chart */
+  .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .chart-legend { display: flex; gap: 12px; }
+  .legend-item { display: flex; align-items: center; gap: 4px; }
+  .legend-dot { width: 8px; height: 8px; border-radius: 3px; }
+  .legend-label { font-size: 10px; color: var(--text-dim); }
+  .chart-note { font-size: 11px; color: var(--text-dim); margin-bottom: 8px; }
+  .chart-area { position: relative; height: 160px; width: 100%; margin-top: 8px; }
+  .chart-grid-line {
+    position: absolute; left: 0; right: 0;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    font-size: 9px; color: var(--text-dim); padding-bottom: 2px;
+  }
+  .chart-grid-line.bottom { border-bottom-color: var(--border); }
+  .chart-x-labels { display: flex; justify-content: space-between; margin-top: 4px; }
+  .chart-x-labels span { font-size: 9px; color: var(--text-dim); }
+
+  /* Donut */
+  .donut-wrap { display: flex; justify-content: center; margin-bottom: 16px; position: relative; }
+  .donut-center {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%); text-align: center;
+  }
+  .donut-center-val { font-size: 20px; font-weight: 800; }
+  .donut-center-label { font-size: 9px; color: var(--text-dim); }
+
+  /* Plan rows */
+  .plan-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 0; border-bottom: 1px solid var(--border);
+  }
+  .plan-dot { width: 8px; height: 8px; border-radius: 4px; flex-shrink: 0; }
+  .plan-name { flex: 1; font-size: 14px; font-weight: 600; }
+  .plan-count { text-align: right; min-width: 60px; }
+  .plan-count-val { font-size: 16px; font-weight: 700; }
+  .plan-count-unit { font-size: 10px; color: var(--text-dim); }
+  .plan-revenue { text-align: right; min-width: 80px; font-size: 16px; font-weight: 700; }
+  .plan-bar-bg {
+    width: 60px; height: 6px; background: rgba(255,255,255,0.06);
+    border-radius: 3px; overflow: hidden;
+  }
+  .plan-bar-fill { height: 100%; border-radius: 3px; }
+
+  /* Revenue Split */
+  .rev-split { display: flex; gap: 12px; margin-bottom: 16px; }
+  .rev-park {
+    flex: 7; background: linear-gradient(135deg, rgba(74,222,128,0.15), rgba(74,222,128,0.05));
+    border-radius: 12px; padding: 16px; text-align: center;
+    border: 1px solid rgba(74,222,128,0.2);
+  }
+  .rev-park-label { font-size: 11px; color: var(--accent); margin-bottom: 4px; font-weight: 600; }
+  .rev-park-val { font-size: 24px; font-weight: 800; color: var(--accent); }
+  .rev-dev {
+    flex: 3; background: rgba(255,255,255,0.03);
+    border-radius: 12px; padding: 16px; text-align: center;
+    border: 1px solid var(--border);
+  }
+  .rev-dev-label { font-size: 11px; color: var(--text-dim); margin-bottom: 4px; font-weight: 600; }
+  .rev-dev-val { font-size: 24px; font-weight: 800; color: var(--text-mid); }
+  .rev-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; }
+  .rev-bar-park { width: 70%; background: var(--accent); }
+  .rev-bar-dev { width: 30%; background: var(--text-dim); }
+  .rev-footer { display: flex; justify-content: space-between; margin-top: 4px; }
+  .rev-footer span { font-size: 10px; color: var(--text-dim); }
+
+  /* Funnel */
+  .funnel-step { margin-bottom: 12px; }
+  .funnel-header { display: flex; justify-content: space-between; margin-bottom: 4px; }
+  .funnel-label { font-size: 12px; color: var(--text-mid); }
+  .funnel-val { font-size: 13px; font-weight: 700; }
+  .funnel-bar-bg { height: 6px; background: rgba(255,255,255,0.04); border-radius: 3px; }
+  .funnel-bar-fill { height: 100%; border-radius: 3px; opacity: 0.7; }
+
+  /* Info box */
+  .info-box {
+    background: rgba(96,165,250,0.08);
+    border: 1px solid rgba(96,165,250,0.2);
+    border-radius: 12px; padding: 16px 20px; margin-bottom: 24px;
+  }
+  .info-title { font-size: 13px; font-weight: 700; color: var(--blue); margin-bottom: 6px; }
+  .info-text { font-size: 12px; color: var(--text-mid); line-height: 1.8; }
+  .info-text strong { color: var(--text); }
+
+  /* Table */
+  .tx-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .tx-table th {
+    text-align: left; padding: 8px 12px; color: var(--text-dim);
+    font-weight: 600; font-size: 11px; border-bottom: 1px solid var(--border);
+  }
+  .tx-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .tx-plan-badge {
+    padding: 2px 10px; border-radius: 10px; font-size: 11px; font-weight: 700;
+  }
+  .tx-plan-std { background: var(--accent-dim); color: var(--accent); }
+  .tx-plan-pre { background: var(--gold-dim); color: var(--gold); }
+  .tx-amount { font-weight: 700; }
+  .tx-method { color: var(--text-mid); }
+  .tx-status-ok { color: var(--accent); font-weight: 600; font-size: 12px; }
+  .tx-status-refund { color: var(--pink); font-weight: 600; font-size: 12px; }
+
+  .footer {
+    text-align: center; padding: 32px 0 16px;
+    color: var(--text-dim); font-size: 11px; line-height: 1.8;
+  }
+
+  @media (max-width: 600px) {
+    .header { padding: 16px; }
+    .container { padding: 16px; }
+    .kpi-card { min-width: 140px; }
+    .period-updated { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-left">
+    <div class="header-icon">🐾</div>
+    <div>
+      <div class="header-title">PawPulse</div>
+      <div class="header-sub">わんこはかぞく パートナーダッシュボード</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="badge-live">🟢 テスト運用中</span>
+    <span class="header-park">那須ハイランドパーク</span>
+  </div>
+</div>
+
+<!-- Period Bar -->
+<div class="period-bar">
+  <span class="period-label">期間:</span>
+  <button class="period-btn">直近7日</button>
+  <button class="period-btn active">直近21日</button>
+  <button class="period-btn">今月</button>
+  <button class="period-btn">全期間</button>
+  <span class="period-updated">最終更新: 2026/05/16 14:30</span>
+</div>
+
+<div class="container">
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid" id="kpiGrid"></div>
+
+  <!-- Chart + Plan Breakdown -->
+  <div class="row">
+    <div class="card card-grow">
+      <div class="chart-header">
+        <div style="font-size:14px;font-weight:700">📊 日別利用数推移</div>
+        <div class="chart-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--free-color)"></div><span class="legend-label">Free</span></div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--std-color)"></div><span class="legend-label">Standard</span></div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--pre-color)"></div><span class="legend-label">Premium</span></div>
+        </div>
+      </div>
+      <div class="chart-note">※ GW期間 (4/29〜5/5) にピーク</div>
+      <div class="chart-area" id="chartArea"></div>
+      <div class="chart-x-labels" id="chartXLabels"></div>
+    </div>
+    <div class="card card-side">
+      <div class="card-title">📋 プラン別内訳</div>
+      <div class="donut-wrap">
+        <svg id="donutChart" width="120" height="120" viewBox="0 0 120 120"></svg>
+        <div class="donut-center">
+          <div class="donut-center-val" id="donutTotal"></div>
+          <div class="donut-center-label">総利用</div>
+        </div>
+      </div>
+      <div id="planRows"></div>
+    </div>
+  </div>
+
+  <!-- Revenue Split + Funnel -->
+  <div class="row">
+    <div class="card card-half">
+      <div class="card-title">🤝 収益分配</div>
+      <div class="rev-split">
+        <div class="rev-park">
+          <div class="rev-park-label">🏞️ 那須ハイランドパーク (70%)</div>
+          <div class="rev-park-val" id="revPark"></div>
+        </div>
+        <div class="rev-dev">
+          <div class="rev-dev-label">開発 (30%)</div>
+          <div class="rev-dev-val" id="revDev"></div>
+        </div>
+      </div>
+      <div class="rev-bar">
+        <div class="rev-bar-park"></div>
+        <div class="rev-bar-dev"></div>
+      </div>
+      <div class="rev-footer">
+        <span>Stripe手数料控除前</span>
+        <span id="revTotal"></span>
+      </div>
+    </div>
+    <div class="card card-half">
+      <div class="card-title">🔄 コンバージョンファネル</div>
+      <div id="funnelArea"></div>
+    </div>
+  </div>
+
+  <!-- Free Plan Info -->
+  <div class="info-box">
+    <div class="info-title">ℹ️ フリープラン計測について</div>
+    <div class="info-text">
+      フリープランはStripe決済を経由しないため、<strong>セッション計測（ページアクセス＋診断完了イベント）</strong>でカウントしています。
+      1ユニークセッション＝1利用としてカウント。同一端末の重複アクセスは30分以内を同一セッションとして処理。
+      有料プランはStripe決済完了をトリガーとした正確なカウントです。
+    </div>
+  </div>
+
+  <!-- Recent Transactions -->
+  <div class="card">
+    <div class="card-title">🧾 直近の決済</div>
+    <div style="overflow-x:auto">
+      <table class="tx-table">
+        <thead>
+          <tr>
+            <th>日時</th><th>プラン</th><th>金額</th><th>決済</th><th>ステータス</th>
+          </tr>
+        </thead>
+        <tbody id="txBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="footer">
+    PawPulse — わんこはかぞく パートナーダッシュボード<br>
+    © 2026 わんこはかぞく × 那須ハイランドパーク　|　データは仮想サンプルです
+  </div>
+</div>
+
+<script>
+// ===== 仮データ生成 =====
+const DAILY = [];
+const base = new Date(2026, 3, 26);
+for (let i = 0; i < 21; i++) {
+  const d = new Date(base);
+  d.setDate(d.getDate() + i);
+  const isWeekend = d.getDay() === 0 || d.getDay() === 6;
+  const isGW = i >= 3 && i <= 9;
+  const mult = isGW ? 2.8 : isWeekend ? 1.7 : 1;
+  DAILY.push({
+    date: `${d.getMonth()+1}/${d.getDate()}`,
+    day: ["日","月","火","水","木","金","土"][d.getDay()],
+    free: Math.round((35 + Math.random() * 20) * mult),
+    standard: Math.round((12 + Math.random() * 8) * mult),
+    premium: Math.round((4 + Math.random() * 4) * mult),
+  });
+}
+
+const TOTALS = DAILY.reduce((a, d) => ({
+  free: a.free + d.free, standard: a.standard + d.standard, premium: a.premium + d.premium
+}), { free: 0, standard: 0, premium: 0 });
+
+const totalUsers = TOTALS.free + TOTALS.standard + TOTALS.premium;
+const paidUsers = TOTALS.standard + TOTALS.premium;
+const revStd = TOTALS.standard * 500;
+const revPre = TOTALS.premium * 1200;
+const revTotal = revStd + revPre;
+const revPark = Math.round(revTotal * 0.7);
+const revDev = Math.round(revTotal * 0.3);
+const conversion = ((paidUsers / totalUsers) * 100).toFixed(1);
+const arpu = Math.round(revTotal / paidUsers);
+
+const fmt = n => n.toLocaleString();
+
+// ===== KPI Cards =====
+const kpis = [
+  { icon: "👥", label: "総利用数", value: fmt(totalUsers), sub: `有料: ${fmt(paidUsers)} / 無料: ${fmt(TOTALS.free)}`, color: "var(--blue)", dim: "var(--blue-dim)" },
+  { icon: "💰", label: "総売上", value: `¥${fmt(revTotal)}`, sub: `園: ¥${fmt(revPark)} (70%)`, color: "var(--accent)", dim: "var(--accent-dim)" },
+  { icon: "🔄", label: "課金転換率", value: `${conversion}%`, sub: "無料→有料", color: "var(--orange)", dim: "var(--orange-dim)" },
+  { icon: "💎", label: "有料ARPU", value: `¥${fmt(arpu)}`, sub: "有料ユーザー平均", color: "var(--gold)", dim: "var(--gold-dim)" },
+];
+document.getElementById("kpiGrid").innerHTML = kpis.map(k => `
+  <div class="kpi-card">
+    <div class="kpi-header">
+      <div class="kpi-icon" style="background:${k.dim}">${k.icon}</div>
+      <span class="kpi-label">${k.label}</span>
+    </div>
+    <div class="kpi-value" style="color:${k.color}">${k.value}</div>
+    <div class="kpi-sub">${k.sub}</div>
+  </div>
+`).join("");
+
+// ===== Stacked Bar Chart =====
+(function() {
+  const area = document.getElementById("chartArea");
+  const maxVal = Math.max(...DAILY.map(d => d.free + d.standard + d.premium));
+  
+  // Grid lines
+  [0, 0.5, 1].forEach(r => {
+    const line = document.createElement("div");
+    line.className = "chart-grid-line" + (r === 0 ? " bottom" : "");
+    line.style.bottom = (r * 100) + "%";
+    line.textContent = Math.round(maxVal * r);
+    area.appendChild(line);
+  });
+
+  // SVG bars
+  const barW = Math.min(28, (100 / DAILY.length) * 0.7);
+  const gap = (100 - barW * DAILY.length) / (DAILY.length + 1);
+  const totalW = DAILY.length * (barW + gap) + gap;
+  
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("width", "100%");
+  svg.setAttribute("height", "100%");
+  svg.setAttribute("viewBox", `0 0 ${totalW} 100`);
+  svg.setAttribute("preserveAspectRatio", "none");
+
+  const colors = ["#94a3b8", "#4ade80", "#f5d680"];
+  const keys = ["free", "standard", "premium"];
+
+  DAILY.forEach((d, i) => {
+    let yOff = 0;
+    keys.forEach((k, ki) => {
+      const val = (d[k] / maxVal) * 95;
+      const y = 100 - yOff - val;
+      yOff += val;
+      const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      rect.setAttribute("x", gap + i * (barW + gap));
+      rect.setAttribute("y", y);
+      rect.setAttribute("width", barW);
+      rect.setAttribute("height", val);
+      rect.setAttribute("rx", 2);
+      rect.setAttribute("fill", colors[ki]);
+      rect.setAttribute("opacity", 0.85);
+      svg.appendChild(rect);
+    });
+  });
+  area.appendChild(svg);
+
+  // X labels
+  const xlabels = document.getElementById("chartXLabels");
+  DAILY.forEach((d, i) => {
+    if (i % 3 === 0 || i === DAILY.length - 1) {
+      xlabels.innerHTML += `<span>${d.date}</span>`;
+    }
+  });
+})();
+
+// ===== Donut Chart =====
+(function() {
+  const svg = document.getElementById("donutChart");
+  const segs = [
+    { value: TOTALS.free, color: "#94a3b8" },
+    { value: TOTALS.standard, color: "#4ade80" },
+    { value: TOTALS.premium, color: "#f5d680" },
+  ];
+  const total = segs.reduce((s, seg) => s + seg.value, 0);
+  const r = 44, cx = 60, cy = 60, circ = 2 * Math.PI * r;
+  let offset = 0;
+
+  segs.forEach(seg => {
+    const pct = seg.value / total;
+    const dash = circ * pct;
+    const rotation = offset * 360 - 90;
+    offset += pct;
+    const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    c.setAttribute("cx", cx); c.setAttribute("cy", cy); c.setAttribute("r", r);
+    c.setAttribute("fill", "none");
+    c.setAttribute("stroke", seg.color);
+    c.setAttribute("stroke-width", 16);
+    c.setAttribute("stroke-dasharray", `${dash} ${circ - dash}`);
+    c.setAttribute("transform", `rotate(${rotation} ${cx} ${cy})`);
+    c.setAttribute("opacity", 0.85);
+    svg.appendChild(c);
+  });
+  // Center circle
+  const cc = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  cc.setAttribute("cx", cx); cc.setAttribute("cy", cy); cc.setAttribute("r", 34);
+  cc.setAttribute("fill", "#1a1d27");
+  svg.appendChild(cc);
+
+  document.getElementById("donutTotal").textContent = fmt(total);
+})();
+
+// ===== Plan Rows =====
+const plans = [
+  { name: "FREE ¥0", count: TOTALS.free, rev: 0, color: "var(--free-color)" },
+  { name: "STANDARD ¥500", count: TOTALS.standard, rev: revStd, color: "var(--std-color)" },
+  { name: "PREMIUM ¥1,200", count: TOTALS.premium, rev: revPre, color: "var(--pre-color)" },
+];
+document.getElementById("planRows").innerHTML = plans.map(p => `
+  <div class="plan-row">
+    <div class="plan-dot" style="background:${p.color}"></div>
+    <div class="plan-name">${p.name}</div>
+    <div class="plan-count">
+      <div class="plan-count-val">${fmt(p.count)}</div>
+      <div class="plan-count-unit">件</div>
+    </div>
+    <div class="plan-revenue" style="color:${p.color}">¥${fmt(p.rev)}</div>
+    <div class="plan-bar-bg">
+      <div class="plan-bar-fill" style="width:${(p.count/totalUsers*100).toFixed(0)}%;background:${p.color}"></div>
+    </div>
+  </div>
+`).join("");
+
+// ===== Revenue Split =====
+document.getElementById("revPark").textContent = `¥${fmt(revPark)}`;
+document.getElementById("revDev").textContent = `¥${fmt(revDev)}`;
+document.getElementById("revTotal").textContent = `総売上 ¥${fmt(revTotal)}`;
+
+// ===== Funnel =====
+const funnelSteps = [
+  { label: "QRアクセス", val: totalUsers + Math.round(totalUsers * 0.3), color: "#94a3b8", w: 100 },
+  { label: "無料診断完了", val: totalUsers, color: "var(--blue)", w: 82 },
+  { label: "有料プラン閲覧", val: Math.round(paidUsers * 2.2), color: "var(--orange)", w: 52 },
+  { label: "課金完了", val: paidUsers, color: "var(--accent)", w: 32 },
+];
+document.getElementById("funnelArea").innerHTML = funnelSteps.map(s => `
+  <div class="funnel-step">
+    <div class="funnel-header">
+      <span class="funnel-label">${s.label}</span>
+      <span class="funnel-val" style="color:${s.color}">${fmt(s.val)}</span>
+    </div>
+    <div class="funnel-bar-bg">
+      <div class="funnel-bar-fill" style="width:${s.w}%;background:${s.color}"></div>
+    </div>
+  </div>
+`).join("");
+
+// ===== Transactions Table =====
+const txs = [
+  { time: "5/16 14:22", plan: "PREMIUM", amount: "¥1,200", method: "Apple Pay", status: "完了" },
+  { time: "5/16 13:58", plan: "STANDARD", amount: "¥500", method: "カード", status: "完了" },
+  { time: "5/16 13:41", plan: "STANDARD", amount: "¥500", method: "Google Pay", status: "完了" },
+  { time: "5/16 12:15", plan: "PREMIUM", amount: "¥1,200", method: "Apple Pay", status: "完了" },
+  { time: "5/16 11:30", plan: "STANDARD", amount: "¥500", method: "カード", status: "返金" },
+  { time: "5/16 10:52", plan: "STANDARD", amount: "¥500", method: "Apple Pay", status: "完了" },
+];
+document.getElementById("txBody").innerHTML = txs.map(tx => `
+  <tr>
+    <td style="color:var(--text-mid)">${tx.time}</td>
+    <td><span class="tx-plan-badge ${tx.plan === 'PREMIUM' ? 'tx-plan-pre' : 'tx-plan-std'}">${tx.plan}</span></td>
+    <td class="tx-amount">${tx.amount}</td>
+    <td class="tx-method">${tx.method}</td>
+    <td class="${tx.status === '完了' ? 'tx-status-ok' : 'tx-status-refund'}">${tx.status === '完了' ? '✓' : '↩'} ${tx.status}</td>
+  </tr>
+`).join("");
+</script>
+
+</body>
+</html>
